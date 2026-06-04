@@ -1,0 +1,10 @@
+[package]
+name = "ternary-grammar"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Context-free grammar for generating and parsing valid ternary strategy expressions"
+keywords = ["grammar", "ternary", "parser", "strategy", "cfg"]
+categories = ["algorithms", "data-structures", "parser-implementations"]
+
+[dependencies]
