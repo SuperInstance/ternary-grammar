@@ -95,3 +95,11 @@ Downstream of `ternary-search` (search might produce expressions). Used by `tern
 ## License
 
 MIT
+
+## See Also
+- **ternary-compiler** — related
+- **ternary-language** — related
+- **ternary-language-evolution** — related
+- **ternary-regex** — related
+- **ternary-codes** — related
+
