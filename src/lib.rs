@@ -42,12 +42,12 @@ impl Trit {
 /// Strategy operator for combining ternary values
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Op {
-    Add,       // a + b (clamped)
-    Multiply,  // a * b
-    Max,       // max(a, b)
-    Min,       // min(a, b)
-    Negate,    // -a
-    Compose,   // sequential composition
+    Add,      // a + b (clamped)
+    Multiply, // a * b
+    Max,      // max(a, b)
+    Min,      // min(a, b)
+    Negate,   // -a
+    Compose,  // sequential composition
 }
 
 impl fmt::Display for Op {
@@ -87,7 +87,9 @@ impl fmt::Display for TernaryExpr {
             TernaryExpr::Var(name) => write!(f, "{}", name),
             TernaryExpr::Unary(op, expr) => write!(f, "({} {})", op, expr),
             TernaryExpr::Binary(op, l, r) => write!(f, "({} {} {})", l, op, r),
-            TernaryExpr::If(guard, then_e, else_e) => write!(f, "(if {} {} {})", guard, then_e, else_e),
+            TernaryExpr::If(guard, then_e, else_e) => {
+                write!(f, "(if {} {} {})", guard, then_e, else_e)
+            }
             TernaryExpr::Seq(exprs) => {
                 write!(f, "(seq")?;
                 for e in exprs {
@@ -164,14 +166,26 @@ impl Grammar {
         ];
 
         let terminals = vec![
-            "NEG".to_string(), "ZERO".to_string(), "POS".to_string(),
-            "ADD".to_string(), "MUL".to_string(), "MAX".to_string(), "MIN".to_string(),
-            "NEGATE".to_string(), "COMP".to_string(),
-            "IF".to_string(), "SEQ".to_string(),
-            "x".to_string(), "y".to_string(), "z".to_string(),
+            "NEG".to_string(),
+            "ZERO".to_string(),
+            "POS".to_string(),
+            "ADD".to_string(),
+            "MUL".to_string(),
+            "MAX".to_string(),
+            "MIN".to_string(),
+            "NEGATE".to_string(),
+            "COMP".to_string(),
+            "IF".to_string(),
+            "SEQ".to_string(),
+            "x".to_string(),
+            "y".to_string(),
+            "z".to_string(),
         ];
 
-        Grammar { productions, terminals }
+        Grammar {
+            productions,
+            terminals,
+        }
     }
 
     pub fn productions(&self) -> &[Production] {
@@ -213,9 +227,17 @@ impl Tokenizer {
 
         while let Some(&ch) = chars.peek() {
             match ch {
-                ' ' | '\t' | '\n' | '\r' => { chars.next(); }
-                '(' => { tokens.push(Token::LParen); chars.next(); }
-                ')' => { tokens.push(Token::RParen); chars.next(); }
+                ' ' | '\t' | '\n' | '\r' => {
+                    chars.next();
+                }
+                '(' => {
+                    tokens.push(Token::LParen);
+                    chars.next();
+                }
+                ')' => {
+                    tokens.push(Token::RParen);
+                    chars.next();
+                }
                 '-' => {
                     chars.next();
                     if chars.peek() == Some(&'1') {
@@ -225,10 +247,22 @@ impl Tokenizer {
                         tokens.push(Token::Op(Op::Negate));
                     }
                 }
-                '0' => { chars.next(); tokens.push(Token::Literal(Trit::Zero)); }
-                '1' => { chars.next(); tokens.push(Token::Literal(Trit::Pos)); }
-                '+' => { chars.next(); tokens.push(Token::Op(Op::Add)); }
-                '*' => { chars.next(); tokens.push(Token::Op(Op::Multiply)); }
+                '0' => {
+                    chars.next();
+                    tokens.push(Token::Literal(Trit::Zero));
+                }
+                '1' => {
+                    chars.next();
+                    tokens.push(Token::Literal(Trit::Pos));
+                }
+                '+' => {
+                    chars.next();
+                    tokens.push(Token::Op(Op::Add));
+                }
+                '*' => {
+                    chars.next();
+                    tokens.push(Token::Op(Op::Multiply));
+                }
                 '>' => {
                     chars.next();
                     if chars.peek() == Some(&'>') {
@@ -380,7 +414,10 @@ pub struct Generator {
 
 impl Generator {
     pub fn new(max_depth: usize) -> Self {
-        Generator { max_depth, counter: 0 }
+        Generator {
+            max_depth,
+            counter: 0,
+        }
     }
 
     /// Generate a random-ish expression
@@ -454,7 +491,9 @@ impl Generator {
 
     /// Generate a sequence
     pub fn generate_seq(&mut self, len: usize) -> TernaryExpr {
-        let exprs: Vec<TernaryExpr> = (0..len).map(|_| self.gen_expr(self.max_depth.saturating_sub(1))).collect();
+        let exprs: Vec<TernaryExpr> = (0..len)
+            .map(|_| self.gen_expr(self.max_depth.saturating_sub(1)))
+            .collect();
         TernaryExpr::Seq(exprs)
     }
 }
@@ -467,9 +506,10 @@ impl Evaluator {
     pub fn eval(expr: &TernaryExpr, vars: &HashMap<String, Trit>) -> Result<Trit, String> {
         match expr {
             TernaryExpr::Literal(t) => Ok(*t),
-            TernaryExpr::Var(name) => {
-                vars.get(name).copied().ok_or_else(|| format!("Undefined variable: {}", name))
-            }
+            TernaryExpr::Var(name) => vars
+                .get(name)
+                .copied()
+                .ok_or_else(|| format!("Undefined variable: {}", name)),
             TernaryExpr::Unary(Op::Negate, inner) => {
                 let v = Self::eval(inner, vars)?.to_i8();
                 Trit::from_i8(-v).ok_or("Negation failed".to_string())
@@ -674,17 +714,23 @@ mod tests {
     #[test]
     fn test_parser_binary() {
         let expr = Parser::parse("(1 + -1)").unwrap();
-        assert_eq!(expr, TernaryExpr::Binary(
-            Op::Add,
-            Box::new(TernaryExpr::Literal(Trit::Pos)),
-            Box::new(TernaryExpr::Literal(Trit::Neg)),
-        ));
+        assert_eq!(
+            expr,
+            TernaryExpr::Binary(
+                Op::Add,
+                Box::new(TernaryExpr::Literal(Trit::Pos)),
+                Box::new(TernaryExpr::Literal(Trit::Neg)),
+            )
+        );
     }
 
     #[test]
     fn test_parser_unary() {
         let expr = Parser::parse("neg 1").unwrap();
-        assert_eq!(expr, TernaryExpr::Unary(Op::Negate, Box::new(TernaryExpr::Literal(Trit::Pos))));
+        assert_eq!(
+            expr,
+            TernaryExpr::Unary(Op::Negate, Box::new(TernaryExpr::Literal(Trit::Pos)))
+        );
     }
 
     #[test]
@@ -711,14 +757,22 @@ mod tests {
 
     #[test]
     fn test_evaluator_add() {
-        let expr = TernaryExpr::Binary(Op::Add, Box::new(TernaryExpr::Literal(Trit::Pos)), Box::new(TernaryExpr::Literal(Trit::Neg)));
+        let expr = TernaryExpr::Binary(
+            Op::Add,
+            Box::new(TernaryExpr::Literal(Trit::Pos)),
+            Box::new(TernaryExpr::Literal(Trit::Neg)),
+        );
         let result = Evaluator::eval(&expr, &HashMap::new()).unwrap();
         assert_eq!(result, Trit::Zero);
     }
 
     #[test]
     fn test_evaluator_multiply() {
-        let expr = TernaryExpr::Binary(Op::Multiply, Box::new(TernaryExpr::Literal(Trit::Pos)), Box::new(TernaryExpr::Literal(Trit::Pos)));
+        let expr = TernaryExpr::Binary(
+            Op::Multiply,
+            Box::new(TernaryExpr::Literal(Trit::Pos)),
+            Box::new(TernaryExpr::Literal(Trit::Pos)),
+        );
         let result = Evaluator::eval(&expr, &HashMap::new()).unwrap();
         assert_eq!(result, Trit::Pos);
     }
@@ -743,7 +797,11 @@ mod tests {
 
     #[test]
     fn test_simplify_constants() {
-        let expr = TernaryExpr::Binary(Op::Add, Box::new(TernaryExpr::Literal(Trit::Pos)), Box::new(TernaryExpr::Literal(Trit::Neg)));
+        let expr = TernaryExpr::Binary(
+            Op::Add,
+            Box::new(TernaryExpr::Literal(Trit::Pos)),
+            Box::new(TernaryExpr::Literal(Trit::Neg)),
+        );
         let simplified = Evaluator::simplify(&expr);
         assert_eq!(simplified, TernaryExpr::Literal(Trit::Zero));
     }
