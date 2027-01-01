@@ -20,7 +20,7 @@ Ternary strategies get complex fast. "If signal A is positive, then negate signa
 ```toml
 # Cargo.toml
 [dependencies]
-ternary-grammar = "0.1"
+ternary-grammar = "0.2"
 ```
 
 ```rust
@@ -77,9 +77,9 @@ assert_eq!(simplified, TernaryExpr::Literal(Trit::Zero));
 
 ## Known Limitations
 
-- **No operator precedence.** All binary operators have the same precedence; use parentheses to disambiguate. `1 + 0 * -1` without parens will parse left-to-right, which may not be what you intend.
+- **No operator precedence.** Each operator needs its own parentheses: `(1 + (0 * -1))`. `1 + 0` without parentheses is an error.
+- **Nesting is limited** to 128 levels, and `Generator` depth to 16.
 - **Generator is deterministic, not random.** The `Generator` uses a wrapping counter, not a proper RNG. It's meant for producing varied test expressions, not for cryptographic or statistical use.
-- **`relabel` transform is a no-op.** `TransformStage::relabel` exists as a placeholder but cannot capture the suffix string because stages use function pointers (`fn`), not closures. Use `TransformStage::new` with a custom function instead.
 - **Variables must be pre-bound.** There is no late binding, environment model, or free-variable analysis. If you evaluate an expression referencing a variable not in the `HashMap`, you get an error.
 
 ## Use Cases
@@ -90,7 +90,7 @@ assert_eq!(simplified, TernaryExpr::Literal(Trit::Zero));
 
 ## Ecosystem Context
 
-Downstream of `ternary-search` (search might produce expressions). Used by `ternary-pipeline` (pipeline stages can embed parsed expressions). No direct dependency on other ternary crates—this is a language-level tool.
+No direct dependency on other ternary crates—this is a language-level tool.
 
 ## License
 
